@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Trash Panda Heist</title>
-<meta name="claude:search" content="Trash Panda Heist is a side-view stealth game. You play a raccoon sneaking through a honey warehouse at night, grabbing snacks, hiding behind barrels, dodging flashlights and cameras, and escaping through the vent before sunrise. A heavier sack makes you slower and louder. Moonlit teal warehouse with golden honey jars, for keyboard or touch.">
+<meta name="claude:search" content="Trash Panda Heist is a side-view stealth game. You play a raccoon sneaking through a honey warehouse at night, grabbing snacks, hiding behind barrels, dodging flashlights and cameras, and escaping through the vent before sunrise. Loot points buy furniture for his hollow-tree house. A heavier sack makes you slower and louder. Moonlit teal warehouse with golden honey jars, for keyboard or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@600;800;900&display=swap">
 <style>
@@ -35,11 +35,21 @@ kbd{font:800 14px Nunito,sans-serif;background:var(--milk);border-radius:5px;pad
 #pad button.on{background:var(--honey)}
 @media(pointer:coarse),(max-width:560px){#pad{display:flex}.keys{display:none}}
 @media(max-width:560px){#hud{gap:2px 12px;font-size:14px;padding:5px 10px}#hud .end button{min-height:44px;padding:2px 9px;font-size:14px}}
+#shop{background:var(--honey);color:var(--ink);padding:8px 14px 12px}
+#shop p{margin:0 0 6px;font-weight:800;max-width:none}
+#items{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 6px}
+#items button{flex:none;min-height:56px;padding:6px 14px;font-size:16px;text-align:left}
+#items small{display:block;font-size:14px;font-weight:600}
+#items .have{background:var(--ink);color:var(--milk)}
+#items .poor{background:#e0bd6b}
+#shop .row{margin-top:6px}
+body.den #pad,body.den #pause{display:none}
 </style>
 </head>
 <body>
 <div id="hud"><b id="hn">Night 1</b><span id="hs"></span><span id="hl"></span><span id="ht"></span><div class="end"><button id="mute"></button><button id="pause">Pause</button></div></div>
 <main><canvas id="c" aria-label="The honey warehouse at night"></canvas><div id="over"><div id="card" aria-live="polite"></div></div></main>
+<div id="shop" hidden><p id="smsg" role="status"></p><div id="items"></div><div class="row"><button class="go" id="leave">Back</button></div></div>
 <div id="pad"><div><button data-k="u">Up</button><button data-k="d">Down</button><button data-k="l">Left</button><button data-k="r">Right</button></div><div><button data-p="toss">Toss</button><button data-k="tip">Tiptoe</button><button data-p="act" id="actb" style="grid-column:1/-1">Grab</button></div></div>
 <script>
 {
@@ -255,12 +265,77 @@ function draw(){
 }
 function hud(){$('hn').textContent='Night '+run.night;$('hs').textContent=G?`Sack ${G.pts} of ${G.need}`:'';$('hl').textContent=run.lives+(run.lives===1?' chance':' chances');const t=G?Math.max(0,Math.ceil(G.time)):0;$('ht').textContent=`Sunrise in ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`}
 
+/* ---------- the raccoon house: loot he gets home is points to spend on furniture ---------- */
+const FL=600,HX='#d08a14';
+const hex=(c,x,y,r,f)=>{c.fillStyle=f;c.beginPath();for(let i=0;i<6;i++)c.lineTo(x+Math.sin(i*1.047)*r,y+Math.cos(i*1.047)*r);c.fill()};
+/* drawn in this order, back to front. at = in front of him or behind him */
+const ITEMS=[
+ {id:'plant',n:'Fern',c:50,d(c){RR(c,494,FL-42,48,42,7,'#b5532f');RR(c,489,FL-48,58,11,4,'#cf6b43');c.lineCap='round';for(let i=-3;i<4;i++){c.strokeStyle=i%2?'#4f9a52':'#377a42';c.lineWidth=9;c.beginPath();c.moveTo(518,FL-46);c.quadraticCurveTo(518+i*9,FL-108,518+i*20,FL-100+Math.abs(i)*13);c.stroke()}}},
+ {id:'rug',n:'Honeycomb rug',c:60,d(c){c.save();c.translate(385,652);c.scale(1,.24);EL(c,0,0,215,170,'#7d3227');EL(c,0,0,198,152,'#f2b632');for(const[x,y]of[[-105,0],[0,0],[105,0],[-52,-88],[52,-88],[-52,88],[52,88]])hex(c,x,y,55,'#d98e1b');c.restore()}},
+ {id:'lamp',n:'Lantern',c:80,d(c){c.strokeStyle='#1c1609';c.lineWidth=3;c.beginPath();c.moveTo(452,96);c.lineTo(452,196);c.stroke();const g2=c.createRadialGradient(452,226,6,452,226,190);g2.addColorStop(0,'#ffe08a88');g2.addColorStop(1,'#ffe08a00');c.fillStyle=g2;c.fillRect(262,40,380,380);RR(c,434,196,36,10,4,'#1c1609');RR(c,430,206,44,48,8,'#ffdf80');RR(c,443,218,18,28,8,'#fff6cf');RR(c,430,254,44,8,4,'#1c1609');c.fillStyle='#1c1609';c.fillRect(436,206,3,48);c.fillRect(465,206,3,48)}},
+ {id:'pic',n:'Moon painting',c:90,d(c){RR(c,177,238,96,82,5,'#d99a3a');RR(c,186,247,78,64,2,'#1b4a63');EL(c,240,268,13,13,'#f7f0dc');c.fillStyle='#0f2f33';c.beginPath();c.moveTo(186,311);c.lineTo(186,292);c.lineTo(207,272);c.lineTo(226,298);c.lineTo(243,284);c.lineTo(264,304);c.lineTo(264,311);c.fill()}},
+ {id:'lights',n:'String lights',c:120,d(c){c.strokeStyle='#1c1609';c.lineWidth=3;const P=[[92,250],[230,150],[380,118],[530,150],[668,250]];for(let i=0;i<4;i++){const a=P[i],b=P[i+1],m=[(a[0]+b[0])/2,Math.max(a[1],b[1])+30];c.beginPath();c.moveTo(...a);c.quadraticCurveTo(...m,...b);c.stroke();for(let t=.12;t<1;t+=.19){const u=1-t,x=u*u*a[0]+2*u*t*m[0]+t*t*b[0],y=u*u*a[1]+2*u*t*m[1]+t*t*b[1],on=calm||Math.sin(T*2+x)>-.4,k=['#ffd45e','#ff8d6b','#8fe0d2'][Math.round(x/31)%3];if(on)EL(c,x,y+8,15,15,k+'44');EL(c,x,y+8,6,8,k)}}}},
+ {id:'books',n:'Bookshelf',c:200,d(c){RR(c,176,FL-196,104,196,5,'#5b3416');for(let k=0;k<3;k++){const y=FL-136+k*62;c.fillStyle='#2e180a';c.fillRect(184,y-52,88,52);let x=187;for(let i=0;x<258;i++){const b=9+(i*7+k*5)%8,a=33+(i*11+k*3)%15;RR(c,x,y-a,b,a,2,['#c2452f','#2b7a78','#f2b632','#e9dfc4','#4d6ea3'][(i+k*2)%5]);x+=b+2}}}},
+ {id:'stove',n:'Wood stove',c:280,d(c){c.fillStyle='#22262a';c.fillRect(322,335,20,185);RR(c,290,FL-96,84,82,8,'#2f353a');RR(c,284,FL-103,96,11,4,'#474f55');c.fillStyle='#22262a';c.fillRect(298,FL-16,9,16);c.fillRect(357,FL-16,9,16);RR(c,302,FL-80,60,48,7,'#120d0a');const f=calm?0:Math.sin(T*9)*4;EL(c,332,FL-47,19,14,'#e5533d');c.fillStyle='#ffb13d';c.beginPath();c.moveTo(316,FL-38);c.quadraticCurveTo(320,FL-62,330+f,FL-73);c.quadraticCurveTo(346,FL-58,348,FL-38);c.fill();EL(c,332,FL-42,8,6,'#fff0b0')}},
+ {id:'chair',n:'Comfy armchair',c:220,d(c){RR(c,393,FL-112,86,90,20,'#2b7a78');RR(c,403,FL-102,66,56,14,'#38938f');RR(c,382,FL-66,26,58,12,'#236462');RR(c,464,FL-66,26,58,12,'#236462');RR(c,404,FL-49,64,24,8,'#45a8a2');c.fillStyle='#3a2010';c.fillRect(391,FL-9,9,9);c.fillRect(472,FL-9,9,9);c.save();c.translate(436,FL-66);c.rotate(.2);RR(c,-15,-15,30,30,6,'#f2b632');c.restore()}},
+ {id:'quilt',n:'Quilt and pillow',c:150,d(c){RR(c,572,FL-68,54,30,13,'#f7f0dc');c.save();c.beginPath();c.moveTo(610,FL-54);c.quadraticCurveTo(665,FL-84,712,FL-38);c.lineTo(718,FL-12);c.lineTo(602,FL-12);c.closePath();c.clip();for(let i=0;i<7;i++)for(let j=0;j<5;j++){c.fillStyle=['#c2452f','#f7f0dc','#4d6ea3','#f2b632'][(i+j*3)%4];c.fillRect(596+i*18,FL-88+j*18,18,18)}c.restore()}},
+ {id:'fountain',n:'Honey fountain',c:500,front:1,d(c){EL(c,122,684,68,13,'#00000044');RR(c,62,654,120,30,13,'#aab4b8');EL(c,122,655,58,11,'#f0a81c');RR(c,115,606,14,48,4,'#aab4b8');EL(c,122,609,35,9,'#8d999e');EL(c,122,606,31,6,'#f0a81c');c.strokeStyle='#ffc94a';c.lineWidth=6;c.lineCap='round';for(const k of[-1,1]){c.beginPath();c.moveTo(122,582);c.quadraticCurveTo(122+k*21,574,122+k*23,604);c.moveTo(122+k*32,609);c.lineTo(122+k*35,650);c.stroke()}if(!calm)for(const k of[-1,1])EL(c,122+k*35,614+(T*40+k*9+20)%36,4,5,'#fff0b0')}},
+ {id:'can',n:'Golden trash can',c:800,front:1,d(c){EL(c,652,688,48,9,'#00000044');const q=c.createLinearGradient(612,0,692,0);q.addColorStop(0,'#b8780f');q.addColorStop(.35,'#ffe07a');q.addColorStop(1,'#a8690a');c.fillStyle=q;c.beginPath();c.moveTo(612,606);c.lineTo(692,606);c.lineTo(684,688);c.lineTo(620,688);c.fill();c.strokeStyle='#a8690a';c.lineWidth=3;for(let i=0;i<4;i++){c.beginPath();c.moveTo(626+i*17,612);c.lineTo(629+i*15,682);c.stroke()}RR(c,604,594,96,13,6,'#f2c23a');RR(c,640,584,24,12,5,'#d99a1a');const z=calm?.7:Math.abs(Math.sin(T*2));c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.moveTo(634,616-9*z);c.lineTo(634,616+9*z);c.moveTo(634-9*z,616);c.lineTo(634+9*z,616);c.stroke()}}
+];
+const D=Object.assign({bank:0,own:{},haul:{}},load('house',{})),keep=()=>save('house',D);
+const pet={x:300,tx:470,wait:1,walk:0,dir:1,love:0,mv:false};let from='menu',hearts=[];
+function bringHome(){D.bank+=G.pts;for(const k of G.p.loot)D.haul[k]=(D.haul[k]||0)+1;keep()}
+function shop(msg){
+ $('smsg').textContent=msg||(ITEMS.every(i=>i.id in D.own)?'The house is finished. Tap Trash Panda to pet him.':D.bank?`You have ${D.bank} loot points to spend.`:'No loot points yet. Escape with snacks to earn some.');
+ $('items').innerHTML=ITEMS.slice().sort((a,b)=>a.c-b.c).map(i=>{const o=D.own[i.id];return`<button data-i="${i.id}" class="${o!=null?(o?'have':''):D.bank<i.c?'poor':''}">${i.n}<small>${o!=null?(o?'Out, tap to put away':'Put away, tap to use'):i.c+' points'}</small></button>`}).join('');
+ $('hn').textContent='Raccoon house';$('hs').textContent=D.bank+' loot points';$('hl').textContent=$('ht').textContent='';
+}
+$('items').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=ITEMS.find(i=>i.id===b.dataset.i),o=D.own[i.id],x=$('items').scrollLeft;let m='';audio();
+ if(o!=null)D.own[i.id]=o?0:1;
+ else if(D.bank>=i.c){D.bank-=i.c;D.own[i.id]=1;m=`${i.n} is in! ${D.bank} points left.`;note(523,.1,.12);note(784,.12,.25,.12);love()}
+ else m=`${i.n} needs ${i.c-D.bank} more points.`;
+ keep();shop(m);$('items').scrollLeft=x;$('items').querySelector(`[data-i="${i.id}"]`).focus({preventScroll:true})};
+function house(f){from=f;state='den';document.body.classList.add('den');$('over').hidden=true;$('shop').hidden=false;$('leave').textContent=f==='next'?'Go to night '+run.night:'Back';shop()}
+$('leave').onclick=()=>{document.body.classList.remove('den');$('shop').hidden=true;from==='next'?begin():menu()};
+function love(){pet.love=1.6;for(let i=0;i<3;i++)hearts.push({x:pet.x-14+i*16,y:-100-i*7,t:-i*.2});note(880,.05,.1);note(1175,.05,.15,.09)}
+const denFit=()=>{const k=Math.min(w/760,h/700);return{k,x:(w-760*k)/2,y:(h-700*k)/2}};
+cv.addEventListener('pointerdown',e=>{if(state!=='den')return;audio();const b=cv.getBoundingClientRect(),f=denFit(),x=(e.clientX-b.left-f.x)/f.k,y=(e.clientY-b.top-f.y)/f.k;if(Math.abs(x-pet.x)<62&&y>545&&y<685)love()});
+function drawDen(dt){
+ const d=Math.min(2,devicePixelRatio||1),f=denFit(),c=g;
+ if(pet.love>0){pet.love-=dt;pet.mv=false}else if(pet.wait>0){pet.wait-=dt;pet.mv=false;if(pet.wait<=0){do pet.tx=rnd(215,560);while(Math.abs(pet.tx-pet.x)<90)}}
+ else{const m=pet.tx-pet.x;pet.dir=Math.sign(m)||1;pet.mv=true;pet.x+=pet.dir*Math.min(Math.abs(m),70*dt);pet.walk+=dt*6;if(Math.abs(m)<2)pet.wait=rnd(1.5,5)}
+ c.setTransform(1,0,0,1,0,0);c.fillStyle='#2a160b';c.fillRect(0,0,cv.width,cv.height);
+ c.setTransform(f.k*d,0,0,f.k*d,f.x*d,f.y*d);
+ /* bark, then the hollow */
+ c.lineWidth=9;for(let i=-14;i<30;i++){c.strokeStyle=i%2?'#3a2010':'#341c0e';c.beginPath();c.moveTo(i*46,-300);c.quadraticCurveTo(i*46+20,300,i*46-8,1000);c.stroke()}
+ const q=c.createRadialGradient(380,330,60,380,360,430);q.addColorStop(0,'#b87d45');q.addColorStop(1,'#7a4a24');
+ c.fillStyle='#1f0f07';c.beginPath();c.moveTo(8,700);c.lineTo(8,380);c.bezierCurveTo(8,20,752,20,752,380);c.lineTo(752,700);c.fill();
+ c.save();c.beginPath();c.moveTo(24,700);c.lineTo(24,384);c.bezierCurveTo(24,42,736,42,736,384);c.lineTo(736,700);c.clip();c.fillStyle=q;c.fillRect(0,0,760,700);
+ c.strokeStyle='#6b3f1c55';c.lineWidth=4;for(let i=1;i<9;i++){c.beginPath();c.ellipse(380,390,i*56,i*50,0,0,7);c.stroke()}
+ c.fillStyle='#5d3517';c.fillRect(0,FL-10,760,110);c.fillStyle='#754720';c.fillRect(0,FL-10,760,7);c.strokeStyle='#4a290f';c.lineWidth=3;for(let i=-3;i<16;i++){c.beginPath();c.moveTo(380+(i-6)*56,FL);c.lineTo(380+(i-6)*78,700);c.stroke()}
+ /* round door and window, both looking out at the night */
+ EL(c,104,508,70,98,'#3a1f0d');EL(c,104,511,58,86,'#1d4f66');EL(c,122,466,13,13,'#f7f0dc');c.save();c.beginPath();c.ellipse(104,511,58,86,0,0,7);c.clip();c.fillStyle='#10313a';c.fillRect(40,560,130,50);c.restore();c.fillStyle='#754720';c.fillRect(36,FL-10,136,7);
+ EL(c,362,224,60,60,'#3a1f0d');EL(c,362,224,49,49,'#2c6480');EL(c,343,209,2,2,'#fff');EL(c,385,203,2,2,'#fff');EL(c,376,243,2,2,'#fff');EL(c,349,247,1.6,1.6,'#fff');c.fillStyle='#3a1f0d';c.fillRect(358,175,8,98);c.fillRect(313,220,98,8);
+ /* pantry: everything he ever got home */
+ RR(c,488,304,222,30,5,'#f7f0dc');c.fillStyle='#1c1609';c.font='900 18px Nunito,sans-serif';c.textAlign='center';c.fillText('Everything I stole',599,325);
+ for(const y of[404,482]){c.fillStyle='#3a1f0d';c.fillRect(484,y,230,10)}
+ Object.keys(SNACKS).forEach((k,i)=>{const x=514+(i%4)*56+(i>3?28:0),y=i<4?404:482,n=D.haul[k]||0;c.globalAlpha=n?1:.22;if(ART[k].complete)c.drawImage(ART[k],x-23,y-46,46,46);c.globalAlpha=1;if(n){c.font='900 16px Nunito,sans-serif';c.lineWidth=5;c.lineJoin='round';c.strokeStyle='#3a1f0d';c.strokeText(n,x+18,y-3);c.fillStyle='#fff';c.fillText(n,x+18,y-3)}});
+ /* his leaf nest comes with the tree */
+ EL(c,644,FL-8,86,24,'#4a2a10');for(let i=0;i<22;i++){c.save();c.translate(566+i*7.4,FL-18-Math.sin(i/21*3.14)*16+(i%3)*6);c.rotate(i*1.3);EL(c,0,0,17,7,['#c9842f','#a85a22','#d9a441'][i%3]);c.restore()}
+ for(const i of ITEMS)if(D.own[i.id]&&!i.front)i.d(c);
+ EL(c,pet.x,656,30,6,'#00000044');c.save();c.translate(pet.x,656);c.scale(pet.dir,1);const a=pet.mv&&!calm?pet.walk:0,ft=Math.sin(a)*4;c.translate(0,-Math.abs(Math.sin(a))*3);
+ panda(c,{tail:calm?0:1.5+Math.sin(T*3.5)*8.5,blink:pet.love>0||T%4.7>4.55,lf:Math.max(0,ft),rf:Math.max(0,-ft)});c.restore();
+ for(const i of ITEMS)if(D.own[i.id]&&i.front){c.save();if(i.id==='can'){c.translate(692,690);c.scale(.76,.76);c.translate(-652,-688)}i.d(c);c.restore()}
+ for(const m of hearts){m.t+=dt;if(m.t<0)continue;c.save();c.translate(m.x,656+m.y-m.t*34);c.scale(1.5,1.5);c.globalAlpha=clamp(1.5-m.t,0,1);c.fillStyle='#ff6b8b';c.beginPath();c.moveTo(0,6);c.bezierCurveTo(-4.5,2.4,-6.8,0,-6.8,-2.6);c.arc(-3.4,-3,3.4,Math.PI,0);c.arc(3.4,-3,3.4,Math.PI,0);c.bezierCurveTo(6.8,0,4.5,2.4,0,6);c.fill();c.restore()}
+ hearts=hearts.filter(m=>m.t<1.5);c.restore();
+}
+
 /* ---------- screens ---------- */
 function show(html){$('card').innerHTML=html;$('over').hidden=false;$('over').scrollTop=0;for(const k in I)I[k]=0;document.querySelectorAll('#pad .on').forEach(b=>b.classList.remove('on'))}
 const HOW=`<p class="keys"><kbd>←</kbd> <kbd>→</kbd> walk, <kbd>↑</kbd> <kbd>↓</kbd> ladders, <kbd>Space</kbd> grab, hide or leave, <kbd>Shift</kbd> tiptoe, <kbd>X</kbd> toss a snack</p>`;
 function menu(){
  state='menu';run={night:1,lives:3,score:0};G=night(1);cam=0;size();hud();const b=load('best',null);
- show(`<h1>Trash Panda Heist</h1><p>The honey warehouse is closed, and you’re hungry. Fill your sack, stay out of the light, and get back to the vent before sunrise.</p><p>Every snack makes you slower and louder. So do you grab one more, or run?</p>${HOW}${b?`<p>Best haul: <b>${b.score}</b> points, reached night ${b.night}</p>`:''}<div class="row"><button class="go" id="go">Sneak in</button></div>`);
+ show(`<h1>Trash Panda Heist</h1><p>The honey warehouse is closed, and you’re hungry. Fill your sack, stay out of the light, and get back to the vent before sunrise.</p><p>Every snack makes you slower and louder. So do you grab one more, or run?</p>${HOW}${b?`<p>Best haul: <b>${b.score}</b> points, reached night ${b.night}</p>`:''}<div class="row"><button class="go" id="go">Sneak in</button><button id="home">Raccoon house</button></div>`);$('home').onclick=()=>house('menu');
  $('go').onclick=()=>{audio();begin()};$('go').focus();
 }
 function begin(){
@@ -270,13 +345,13 @@ function begin(){
 }
 function over(){
  const e=G.end;state='done';
- if(e==='win'){run.score+=G.pts;run.night++;note(523,.12,.15);note(659,.12,.15,.12);note(784,.14,.3,.24);
-  show(`<h2>You got away!</h2><p>You hauled out <b>${G.pts}</b> points of snacks${G.snacks.length?', and left '+G.snacks.length+' behind':' and left nothing behind'}. Total haul: <b>${run.score}</b>.</p><div class="row"><button class="go" id="go">Night ${run.night}</button></div>`);$('go').onclick=begin;$('go').focus();hud();return}
+ if(e==='win'){run.score+=G.pts;run.night++;bringHome();note(523,.12,.15);note(659,.12,.15,.12);note(784,.14,.3,.24);
+  show(`<h2>You got away!</h2><p>You hauled out <b>${G.pts}</b> points of snacks${G.snacks.length?', and left '+G.snacks.length+' behind':' and left nothing behind'}. Total haul: <b>${run.score}</b>.</p><div class="row"><button class="go" id="go">Night ${run.night}</button><button id="home">Take it home</button></div>`);$('home').onclick=()=>house('next');$('go').onclick=begin;$('go').focus();hud();return}
  run.lives--;tone('sawtooth',220,.1,.6,0,70);hud();
  const why=e==='dawn'?['Sunrise!','The morning crew walked in and found you with your paws full.']:['Caught!','The guard carried you outside and kept the sack.'];
  if(run.lives>0){show(`<h2>${why[0]}</h2><p>${why[1]}</p><p>You have ${run.lives} ${run.lives===1?'chance':'chances'} left.</p><div class="row"><button class="go" id="go">Try night ${run.night} again</button></div>`);$('go').onclick=begin}
  else{const b=load('best',null),nb=run.score>0&&(!b||run.score>b.score);if(nb)save('best',{score:run.score,night:run.night});
-  show(`<h2>${nb?'New best haul!':'Heist over'}</h2><p>${why[1]}</p><p>Total haul: <b>${run.score}</b> points, on night ${run.night}.</p><div class="row"><button class="go" id="go">Play again</button></div>`);$('go').onclick=()=>{run={night:1,lives:3,score:0};begin()}}
+  show(`<h2>${nb?'New best haul!':'Heist over'}</h2><p>${why[1]}</p><p>Total haul: <b>${run.score}</b> points, on night ${run.night}.</p><div class="row"><button class="go" id="go">Play again</button><button id="home">Raccoon house</button></div>`);$('home').onclick=()=>house('menu');$('go').onclick=()=>{run={night:1,lives:3,score:0};begin()}}
  $('go').focus();
 }
 function pause(){if(state!=='play')return;state='pause';show(`<h2>Paused</h2>${HOW}<div class="row"><button class="go" id="go">Keep going</button><button id="quit">Quit</button></div>`);$('go').onclick=()=>{$('over').hidden=true;state='play';document.activeElement?.blur()};$('quit').onclick=menu;$('go').focus()}
@@ -292,12 +367,12 @@ for(const b of document.querySelectorAll('#pad button')){const k=b.dataset.k,on=
  if(k)b.onpointerup=b.onpointercancel=b.onpointerleave=()=>on(0);b.oncontextmenu=e=>e.preventDefault()}
 
 let last=0,acc=0;
-function frame(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;T+=dt;if(state==='play'){acc+=dt;while(acc>=1/60&&state==='play'){step(1/60);acc-=1/60;if(G.end)over()}hud();music()}draw();requestAnimationFrame(frame)}
+function frame(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;T+=dt;if(state==='play'){acc+=dt;while(acc>=1/60&&state==='play'){step(1/60);acc-=1/60;if(G.end)over()}hud();music()}state==='den'&&w?drawDen(dt):draw();requestAnimationFrame(frame)}
 menu();requestAnimationFrame(frame);
 /* a republish of the Claude copy restarts the page: keep the run, start its night over */
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({run,on:state!=='menu'}));
 const back=d=>{if(d?.on&&d.run.lives>0){run=d.run;begin()}};if(hot?.ready)hot.ready(back);else back(hot?.data);
-if(location.hostname==='localhost'&&location.hash==='#debug')window.__h={get G(){return G},set G(v){G=v},get state(){return state},set state(v){state=v},run,I,night,step,act,toss,what,panda,speed,draw,FY,EXIT,begin,over};
+if(location.hostname==='localhost'&&location.hash==='#debug')window.__h={get G(){return G},set G(v){G=v},get state(){return state},set state(v){state=v},run,I,night,step,act,toss,what,panda,speed,draw,D,ITEMS,pet,house,FY,EXIT,begin,over};
 }
 </script>
 </body>
