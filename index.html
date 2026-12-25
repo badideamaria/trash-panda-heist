@@ -35,6 +35,16 @@ kbd{font:800 14px Nunito,sans-serif;background:var(--milk);border-radius:5px;pad
 #pad button.on{background:var(--honey)}
 @media(pointer:coarse),(max-width:560px){#pad{display:flex}.keys{display:none}}
 @media(max-width:560px){#hud{gap:2px 12px;font-size:14px;padding:5px 10px}#hud .end button{min-height:44px;padding:2px 9px;font-size:14px}}
+h3{font:400 24px/1.1 "Titan One",Impact,sans-serif;margin:16px 0 6px}
+#board ol{list-style:none;margin:0;padding:0}
+#board li{display:grid;grid-template-columns:28px 1fr auto 76px;gap:8px;padding:5px 8px;border-top:2px solid #c98f1c;font-weight:800;font-variant-numeric:tabular-nums}
+#board li span:last-child{text-align:right}
+#board li.me{background:var(--ink);color:var(--milk);border-radius:6px}
+#claim form{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:8px 0}
+#claim label{flex:1 1 180px;font-weight:800}
+#claim input{width:88px;min-height:48px;text-align:center;text-transform:uppercase;font:900 20px Nunito,sans-serif;border:2px solid var(--ink);border-radius:12px;background:var(--milk);color:var(--ink)}
+#claim small{flex-basis:100%;font-size:14px;font-weight:800}
+#claim small:empty{display:none}
 #shop{background:var(--honey);color:var(--ink);padding:8px 14px 12px}
 #shop p{margin:0 0 6px;font-weight:800;max-width:none}
 #items{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 6px}
@@ -335,8 +345,8 @@ function show(html){$('card').innerHTML=html;$('over').hidden=false;$('over').sc
 const HOW=`<p class="keys"><kbd>←</kbd> <kbd>→</kbd> walk, <kbd>↑</kbd> <kbd>↓</kbd> ladders, <kbd>Space</kbd> grab, hide or leave, <kbd>Shift</kbd> tiptoe, <kbd>X</kbd> toss a snack</p>`;
 function menu(){
  state='menu';run={night:1,lives:3,score:0};G=night(1);cam=0;size();hud();const b=load('best',null);
- show(`<h1>Trash Panda Heist</h1><p>The honey warehouse is closed, and you’re hungry. Fill your sack, stay out of the light, and get back to the vent before sunrise.</p><p>Every snack makes you slower and louder. So do you grab one more, or run?</p>${HOW}${b?`<p>Best haul: <b>${b.score}</b> points, reached night ${b.night}</p>`:''}<div class="row"><button class="go" id="go">Sneak in</button><button id="home">Raccoon house</button></div>`);$('home').onclick=()=>house('menu');
- $('go').onclick=()=>{audio();begin()};$('go').focus();
+ show(`<h1>Trash Panda Heist</h1><p>The honey warehouse is closed, and you’re hungry. Fill your sack, stay out of the light, and get back to the vent before sunrise.</p><p>Every snack makes you slower and louder. So do you grab one more, or run?</p>${HOW}${b?`<p>Best haul: <b>${b.score}</b> points, reached night ${b.night}</p>`:''}<div class="row"><button class="go" id="go">Sneak in</button><button id="home">Raccoon house</button><button id="tops">Top 10</button></div>`);$('home').onclick=()=>house('menu');$('tops').onclick=topScreen;
+ $('go').onclick=()=>{audio();ticket();begin()};$('go').focus();
 }
 function begin(){
  G=night(run.night);cam=0;state='ready';paint();hud();
@@ -351,8 +361,34 @@ function over(){
  const why=e==='dawn'?['Sunrise!','The morning crew walked in and found you with your paws full.']:['Caught!','The guard carried you outside and kept the sack.'];
  if(run.lives>0){show(`<h2>${why[0]}</h2><p>${why[1]}</p><p>You have ${run.lives} ${run.lives===1?'chance':'chances'} left.</p><div class="row"><button class="go" id="go">Try night ${run.night} again</button></div>`);$('go').onclick=begin}
  else{const b=load('best',null),nb=run.score>0&&(!b||run.score>b.score);if(nb)save('best',{score:run.score,night:run.night});
-  show(`<h2>${nb?'New best haul!':'Heist over'}</h2><p>${why[1]}</p><p>Total haul: <b>${run.score}</b> points, on night ${run.night}.</p><div class="row"><button class="go" id="go">Play again</button><button id="home">Raccoon house</button></div>`);$('home').onclick=()=>house('menu');$('go').onclick=()=>{run={night:1,lives:3,score:0};begin()}}
- $('go').focus();
+  show(`<h2>${nb?'New best haul!':'Heist over'}</h2><p>${why[1]}</p><p>Total haul: <b>${run.score}</b> points, on night ${run.night}.</p><div id="claim"></div><div id="board"></div><div class="row"><button class="go" id="go">Play again</button><button id="home">Raccoon house</button></div>`);$('home').onclick=()=>house('menu');$('go').onclick=()=>{run={night:1,lives:3,score:0};ticket();begin()};claim()}
+ $('go').focus({preventScroll:true});
+}
+/* ---------- the shared Top 10 (the backend is in scores-backend/) ---------- */
+const API='https://nccssdx2zzuxy5de67xj6id3ue0yyyyl.lambda-url.us-east-2.on.aws',LIST=location.hostname==='localhost'?'/scores/test':'/scores';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ask=(path,o)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);return fetch(API+path,{signal:c.signal,...o}).then(async r=>({ok:r.ok,d:await r.json()})).finally(()=>clearTimeout(t))};
+/* each run gets a ticket when it starts, and it's good for one score */
+function ticket(r=run,tries=0){if(r.ticket||r!==run)return;ask('/start').then(a=>{if(!a.d.ticket)throw 0;r.ticket??=a.d.ticket}).catch(()=>{if(tries<20)setTimeout(ticket,3000,r,tries+1)})}
+function drawBoard(l,me){const b=$('board');if(!b)return;
+ b.innerHTML='<h3>Top 10</h3>'+(l?l.length?'<ol>'+l.map((r,i)=>`<li${i+1===me?' class="me"':''}><span>${i+1}</span><span>${esc(r.initials)}</span><span>${+r.score}</span><span>Night ${+r.night}</span></li>`).join('')+'</ol>':'<p>Nobody is on the list yet. First one on gets the top spot.</p>':'<p>The Top 10 can’t be reached right now.</p>')}
+const getBoard=()=>ask(LIST).then(r=>{if(!r.ok||!Array.isArray(r.d.scores))throw 0;return r.d.scores});
+function topScreen(){show('<h2>Greediest raccoons</h2><p>Total haul before running out of chances, from everyone who plays.</p><div id="board"><p>Loading the list</p></div><div class="row"><button class="go" id="go">Back</button></div>');$('go').onclick=menu;$('go').focus();getBoard().then(l=>drawBoard(l),()=>drawBoard(null))}
+function claim(){
+ const box=$('claim'),r=run;
+ getBoard().then(l=>{
+  if($('claim')!==box)return;drawBoard(l);if(!(r.score>0&&(l.length<10||r.score>+l[l.length-1].score)))return;
+  box.innerHTML='<form><label for="ini">You made the Top 10! Enter 3 letters:</label><input id="ini" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go">Save</button><small role="status"></small></form>';
+  const f=box.firstChild,inp=$('ini'),btn=f.querySelector('button'),msg=f.querySelector('small');inp.focus();
+  f.onsubmit=e=>{e.preventDefault();const v=inp.value.trim().toUpperCase();
+   if(!/^[A-Z]{3}$/.test(v)){msg.textContent='It needs exactly 3 letters.';return}
+   if(!r.ticket){msg.textContent='This run started offline, so it can’t go on the list.';return}
+   btn.disabled=true;msg.textContent='Saving';
+   ask(LIST,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({initials:v,score:r.score,night:r.night,ticket:r.ticket})}).then(a=>{
+    if(a.ok){f.remove();drawBoard(a.d.scores,a.d.place);return}
+    btn.disabled=false;msg.textContent={bad_initials:'Pick different letters.',slow_down:'Too many scores from here. Try again in an hour.',not_believable:'The list didn’t accept this score.'}[a.d.error]||'That didn’t save. Try again.'
+   }).catch(()=>{btn.disabled=false;msg.textContent='That didn’t save. Check your connection and try again.'})}
+ }).catch(()=>{if($('claim')===box)drawBoard(null)});
 }
 function pause(){if(state!=='play')return;state='pause';show(`<h2>Paused</h2>${HOW}<div class="row"><button class="go" id="go">Keep going</button><button id="quit">Quit</button></div>`);$('go').onclick=()=>{$('over').hidden=true;state='play';document.activeElement?.blur()};$('quit').onclick=menu;$('go').focus()}
 $('pause').onclick=pause;addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>document.hidden&&pause());
