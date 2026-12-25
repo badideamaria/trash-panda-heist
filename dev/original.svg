@@ -1,0 +1,16 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='-60 -95 100 100'><g class="rc-tail"><path d="M-14 -22 Q-36 -24 -42 -48" fill="none" stroke="#8f9cab" stroke-width="13" stroke-linecap="round"/>
+          <path d="M-14 -22 Q-36 -24 -42 -48" fill="none" stroke="#2b323c" stroke-width="13" stroke-dasharray="6 7" stroke-dashoffset="-3"/></g>
+        <rect x="-14" y="-10" width="10" height="10" rx="4" fill="#3a4350"/><rect x="4" y="-10" width="10" height="10" rx="4" fill="#3a4350"/>
+        <ellipse cx="0" cy="-28" rx="19" ry="21" fill="#8f9cab"/><ellipse cx="5" cy="-24" rx="11" ry="14" fill="#c9d2dc"/>
+        <circle cx="-5" cy="-74" r="7" fill="#8f9cab"/><circle cx="-5" cy="-74" r="3.5" fill="#2b323c"/>
+        <circle cx="16" cy="-75" r="7" fill="#8f9cab"/><circle cx="16" cy="-75" r="3.5" fill="#2b323c"/>
+        <ellipse cx="6" cy="-58" rx="21" ry="18" fill="#8f9cab"/>
+        <ellipse cx="14" cy="-50" rx="13" ry="8" fill="#eef2f6"/><ellipse cx="6" cy="-68" rx="12" ry="3.5" fill="#eef2f6"/>
+        <ellipse cx="7" cy="-59" rx="18" ry="7.5" fill="#2b323c"/>
+        <g class="rc-eyes"><circle cx="1" cy="-59" r="5.2" fill="#fff"/><circle cx="14" cy="-59" r="5.2" fill="#fff"/>
+          <circle cx="2.5" cy="-58.5" r="3" fill="#10161d"/><circle cx="15.5" cy="-58.5" r="3" fill="#10161d"/></g>
+        <ellipse cx="26" cy="-52" rx="3.5" ry="3" fill="#10161d"/>
+        <path d="M18 -46 q4 3 8 0" fill="none" stroke="#10161d" stroke-width="1.8" stroke-linecap="round"/>
+        
+        <rect x="6" y="-42" width="24" height="8" rx="4" fill="#7a8696"/><rect x="6" y="-30" width="24" height="8" rx="4" fill="#7a8696"/>
+      </svg>
