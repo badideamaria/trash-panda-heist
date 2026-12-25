@@ -6,4 +6,4 @@ A side-view sneaking game. One file, `index.html`, no build step, no backend, no
 - `night(n)` builds a random warehouse, `step()` runs it, `guard()` is the guard's brain, `SNACKS` holds points and weights.
 - Weight makes him slower (`speed()`) and his footsteps louder. A tossed snack makes a big noise and the guard goes to look.
 - Preview: `trash-panda-heist` in `~/Projects/.claude/launch.json`, port 8774. `#debug` on localhost exposes `window.__h`. Load `dev/test.js` there and run `table({})` for a simple bot's win rate by night.
-- Private so far. Ask the owner before making it public.
+- Public on GitHub Pages: https://badideamaria.github.io/trash-panda-heist/. A push to `main` goes live, so ask the owner before pushing.
